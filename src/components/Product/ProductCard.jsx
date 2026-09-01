@@ -109,7 +109,11 @@ export default function ProductCard({
       firstV = product.variants.find((v) => matchesWeightFilter(v.weightLabel));
     }
     if (!firstV) {
-      firstV = product.variants[0];
+      // No active filter -- prefer the first in-stock variant so the card
+      // doesn't show "Out of Stock" for the whole product just because the
+      // lightest/cheapest weight happened to be OOS. Fall back to variants[0]
+      // only when every variant is OOS (so the OOS overlay still shows).
+      firstV = product.variants.find((v) => v.inStock) ?? product.variants[0];
     }
   }
 

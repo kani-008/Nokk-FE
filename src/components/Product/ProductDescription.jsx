@@ -47,7 +47,7 @@ export default function ProductDescription({ product }) {
         </div>
 
         {/* tab content */}
-        <div className="min-h-[80px]">
+        <div>
           <p className="font-body text-sm text-gray-700 leading-relaxed whitespace-pre-line font-medium">
             {currentTab.content}
           </p>

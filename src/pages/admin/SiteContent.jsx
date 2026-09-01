@@ -254,7 +254,6 @@ export default function SiteContent() {
 
   return (
     <AdminPage
-      title="Site Content"
       action={
         <div className="flex items-center gap-2">
           {saved && (

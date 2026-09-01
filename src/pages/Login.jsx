@@ -13,11 +13,8 @@ import { useGoogleAuth } from "../hookqueries/useGoogleAuth";
 const OTP_LENGTH = 6;
 const EMPTY_OTP = Array(OTP_LENGTH).fill("");
 
-// a bare 10-digit number (optionally with spaces) is treated as a phone number,
-// anything else is sent as email — single field, no separate phone/email tabs
 const isPhoneLike = (value) => /^\d{10}$/.test(value.replace(/\s+/g, ""));
 const isValidPhone = (v) => /^[6-9]\d{9}$/.test(v.trim());
-
 
 export default function Login() {
     const navigate = useNavigate();
@@ -34,13 +31,13 @@ export default function Login() {
     // ── Custom Toast Hook (supports error & success) ──
     const { setError, setSuccess, displayedError, displayedType, toastVisible } = useToast();
 
-    // ── Login Form State ──
+    // ── Login Form State (Password Mode) ──
     const [form, setForm] = useState({ identifier: "", password: "" });
     const [showPw, setShowPw] = useState(false);
     const [loading, setLoading] = useState(false);
 
-    // ── View States ──
-    const [view, setView] = useState("login"); // "login" | "deactivated" | "forgot-phone" | "forgot-otp" | "forgot-reset"
+    // ── View States: "login" | "deactivated" | "forgot-phone" | "forgot-otp" | "forgot-reset" ──
+    const [view, setView] = useState("login");
 
     // ── Reactivation credentials (saved from login attempt) ──
     const [reactivateCreds, setReactivateCreds] = useState(null);
@@ -58,7 +55,6 @@ export default function Login() {
     const [confirmPwGoogle, setConfirmPwGoogle] = useState("");
     const [showConfirmPwGoogle, setShowConfirmPwGoogle] = useState(false);
 
-    // Handle incoming redirect from Register.jsx for a Google-originated deactivated account.
     useEffect(() => {
         if (location.state?.googleDeactivated && location.state?.credential) {
             (async () => {
@@ -68,7 +64,6 @@ export default function Login() {
                     setView("deactivated");
                 }
             })();
-            // Clear the state so a page refresh doesn't re-trigger.
             window.history.replaceState({}, "");
         }
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,14 +97,14 @@ export default function Login() {
         clearForgotErrors();
     }, [clearForgotErrors]);
 
-    // ── OTP Expiration background check (3 minutes) ──
+    // ── OTP Expiration for Forgot Password ──
     useEffect(() => {
         if (view !== "forgot-otp" || otpExpiryTime === 0) return;
 
         const checkExpiry = setInterval(() => {
             if (Date.now() >= otpExpiryTime) {
                 clearInterval(checkExpiry);
-                setError("OTP expired. Please try again.");
+                setError("OTP expired. Please request a new one.");
                 goToOtpStep();
             }
         }, 1000);
@@ -122,7 +117,7 @@ export default function Login() {
         setError("");
     };
 
-    // ── Login Handler ──
+    // ── Password Login Handler ──
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.identifier.trim()) { setError("Please enter your phone number or email"); return; }
@@ -137,7 +132,6 @@ export default function Login() {
                 : { identifier: trimmedId.toLowerCase(), password: form.password };
             console.log("[FE] POST /auth/user-login", { identifier: payload.identifier });
             const response = await API.post("/auth/user-login", payload);
-            console.log("[FE] POST /auth/user-login →", response.status, { userId: response.data.user?.id, role: response.data.user?.role });
             const res = response.data;
             if (res.code === "DEACTIVATED") {
                 setReactivateCreds(payload);
@@ -147,7 +141,6 @@ export default function Login() {
             login(res.user, res.accessToken || res.token, res.refreshToken);
             navigate(res.user?.role === "admin" ? "/admin" : redirectTo, { replace: true });
         } catch (err) {
-            console.error("[FE] POST /auth/user-login →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
             setError(err.response?.data?.message || err.message || "Invalid credentials. Please try again.");
         } finally {
             setLoading(false);
@@ -164,9 +157,6 @@ export default function Login() {
         setLoading(true);
         try {
             if (reactivateCreds.viaGoogle) {
-                // Google-originated deactivated account (email/password):
-                // Prompt for password, then send through google-link-confirm
-                // which now also reactivates on successful password match.
                 if (!confirmPwGoogle.trim()) {
                     setError("Please enter your password to reactivate.");
                     setLoading(false);
@@ -194,76 +184,58 @@ export default function Login() {
     // ── Forgot Password Handlers ──
     const handleSendOtp = async (e) => {
         e.preventDefault();
-        if (!isValidPhone(phone)) { setForgotErrors({ phone: "Enter a valid 10-digit mobile number" }); return; }
+        const cleanPhone = phone.replace(/\D/g, "");
+        if (!isValidPhone(cleanPhone)) { setForgotErrors({ phone: "Enter a valid 10-digit mobile number" }); return; }
         setForgotErrors({});
 
-        // OTP step bypassed — WhatsApp OTP integration will replace SMS OTP.
-        // To re-enable: remove the next line and uncomment the otp-create block below.
-        setView("forgot-reset");
-        return;
-
-        /* --- restore when WhatsApp OTP is ready ---
         setLoading(true);
         try {
-            console.log("[FE] POST /auth/otp-create", { phone });
-            const res = await API.post("/auth/otp-create", { phone, identifier: phone });
-            console.log("[FE] POST /auth/otp-create →", res.status, res.data?.message);
+            await API.post("/auth/otp-create", { phone: cleanPhone, identifier: cleanPhone });
+            setSuccess("OTP sent to your WhatsApp!");
             setView("forgot-otp");
+            setOtp(EMPTY_OTP);
             setOtpExpiryTime(Date.now() + 180 * 1000);
         } catch (err) {
-            console.error("[FE] POST /auth/otp-create →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
             setError(err.response?.data?.message || err.message || "Failed to send OTP. Please try again.");
         } finally {
             setLoading(false);
         }
-        --- */
     };
 
     const handlePhoneKeyDown = (e) => {
         if (e.key === "Enter" && !loading) handleSendOtp(e);
     };
 
-    // PAUSED — Meta not ready. Unreachable while forgot-password OTP step is
-    // bypassed above. Restore alongside the backend OTP endpoints.
     const handleResend = async () => {
-        /* --- paused: calls /auth/otp-create which is disabled ---
+        const cleanPhone = phone.replace(/\D/g, "");
         setOtp(EMPTY_OTP);
         setLoading(true);
         try {
-            console.log("[FE] POST /auth/otp-create (resend)", { phone });
-            const res = await API.post("/auth/otp-create", { phone, identifier: phone });
-            console.log("[FE] POST /auth/otp-create (resend) →", res.status, res.data?.message);
+            await API.post("/auth/otp-create", { phone: cleanPhone, identifier: cleanPhone });
+            setSuccess("New OTP sent to your WhatsApp!");
             setOtpExpiryTime(Date.now() + 180 * 1000);
         } catch (err) {
-            console.error("[FE] POST /auth/otp-create (resend) →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
             setError(err.response?.data?.message || err.message || "Could not resend OTP.");
         } finally {
             setLoading(false);
         }
-        --- */
     };
 
-    // PAUSED — Meta not ready. Unreachable while forgot-password OTP step is
-    // bypassed above. Restore alongside the backend OTP endpoints.
     const handleVerifyOtp = async (e) => {
         e.preventDefault();
-        /* --- paused: calls /auth/otp-verify which is disabled ---
         const otpValue = otp.join("");
         if (otp.some((d) => d === "")) { setForgotErrors({ otp: "Enter the 6-digit OTP" }); return; }
 
+        const cleanPhone = phone.replace(/\D/g, "");
         setLoading(true);
         try {
-            console.log("[FE] POST /auth/otp-verify", { phone });
-            const res = await API.post("/auth/otp-verify", { phone, identifier: phone, otp: otpValue });
-            console.log("[FE] POST /auth/otp-verify →", res.status, res.data?.message);
+            await API.post("/auth/otp-verify", { phone: cleanPhone, identifier: cleanPhone, otp: otpValue });
             setView("forgot-reset");
         } catch (err) {
-            console.error("[FE] POST /auth/otp-verify →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
             setError(err.response?.data?.message || err.message || "Invalid or expired OTP.");
         } finally {
             setLoading(false);
         }
-        --- */
     };
 
     const handleOtpChange = (index, value) => {
@@ -312,21 +284,19 @@ export default function Login() {
         e.preventDefault();
         if (!validateStep3()) return;
 
+        const cleanPhone = phone.replace(/\D/g, "");
         setLoading(true);
         try {
-            console.log("[FE] POST /auth/reset-password", { phone: phone.trim() });
-            const res = await API.post("/auth/reset-password", {
-                phone: phone.trim(),
-                identifier: phone.trim(),
+            await API.post("/auth/reset-password", {
+                phone: cleanPhone,
+                identifier: cleanPhone,
                 password: newPw,
                 newPassword: newPw,
                 confirmPass: confirmPw,
             });
-            console.log("[FE] POST /auth/reset-password →", res.status, res.data?.message);
-            setSuccess("Password reset successful.");
+            setSuccess("Password reset successful. Please sign in.");
             resetForgotFlow(true);
         } catch (err) {
-            console.error("[FE] POST /auth/reset-password →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
             setError(err.response?.data?.message || err.message || "Could not reset password. Please try again.");
         } finally {
             setLoading(false);
@@ -354,7 +324,6 @@ export default function Login() {
 
     const step = view === "forgot-otp" ? 2 : view === "forgot-reset" ? 3 : 1;
 
-    // ── Brand panel content — differs by view ──
     const brandContent = view.startsWith("forgot-") ? (
         <>
             <div className="relative z-10 w-14 h-14 rounded-full bg-brand-700/60 flex items-center justify-center mt-2">
@@ -384,13 +353,12 @@ export default function Login() {
         </p>
     ) : null;
 
-    // ── Heading block — differs by view ──
     const titleNode = view === "forgot-otp" ? (
         <div className="flex items-center justify-center md:justify-start gap-3 mb-1 w-full">
             <div className="w-10 h-10 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
                 <ShieldCheck size={20} className="text-brand-700" />
             </div>
-            <h2 className="font-display text-2xl font-bold text-brand-900">Verify OTP</h2>
+            <h2 className="font-display text-2xl font-bold text-brand-900">Verify WhatsApp OTP</h2>
         </div>
     ) : (
         <h2 className="font-display text-2xl md:text-3xl font-extrabold text-brand-900 mb-1">
@@ -437,69 +405,10 @@ export default function Login() {
             cardClassName="login-card-fluid max-h-[96%] lg:max-h-none"
             formPanelClassName="login-form-fluid flex-1 min-h-0 overflow-y-auto lg:overflow-visible"
         >
-            {/* ── View: Login ── */}
+            {/* ── View: Standard Password Login (with Google button below) ── */}
             {view === "login" && (
                 <>
-                <GoogleAuthButton onCredential={onGoogleCredential} disabled={loading || googleLoading} />
-
-                {needsPasswordConfirm && (
-                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-3">
-                        <p className="font-body text-sm font-semibold text-amber-800 mb-2">
-                            Confirm your password to link this Google account
-                        </p>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Lock size={18} />
-                            </span>
-                            <input
-                                type={showConfirmPwGoogle ? "text" : "password"}
-                                value={confirmPwGoogle}
-                                onChange={(e) => { setConfirmPwGoogle(e.target.value); setError(""); }}
-                                placeholder="Your existing password"
-                                className="field-input pl-10 pr-10 w-full"
-                                autoComplete="current-password"
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        handlePasswordConfirm(confirmPwGoogle);
-                                    }
-                                }}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowConfirmPwGoogle((s) => !s)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                            >
-                                {showConfirmPwGoogle ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        <div className="flex gap-2 mt-3">
-                            <button
-                                type="button"
-                                onClick={() => handlePasswordConfirm(confirmPwGoogle)}
-                                disabled={googleLoading || !confirmPwGoogle.trim()}
-                                className="btn-md btn-primary flex-1"
-                            >
-                                {googleLoading ? <><Loader2 size={16} className="animate-spin" /> Confirming…</> : "Confirm & Sign In"}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { clearConfirm(); setConfirmPwGoogle(""); setShowConfirmPwGoogle(false); }}
-                                className="font-body text-xs text-amber-500 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer px-2"
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                <div className="flex items-center gap-3 my-0.5 sm:my-1">
-                    <div className="flex-1 h-px bg-sandal-200" />
-                    <span className="font-body text-xs text-amber-500 uppercase tracking-wider">or</span>
-                    <div className="flex-1 h-px bg-sandal-200" />
-                </div>
-
-                <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 sm:gap-5">
+                <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 sm:gap-4">
                     <div>
                         <label className="field-label">Phone Number or Email</label>
                         <div className="relative">
@@ -570,14 +479,73 @@ export default function Login() {
                             <>Sign In <ArrowRight size={15} /></>
                         )}
                     </button>
-
-                    <p className="font-body text-sm text-center text-amber-700 -mt-2">
-                        Don't have an account?{" "}
-                        <Link to="/register" className="font-semibold text-brand-800 underline">
-                            Register
-                        </Link>
-                    </p>
                 </form>
+
+                <div className="flex items-center gap-3 my-2">
+                    <div className="flex-1 h-px bg-sandal-200" />
+                    <span className="font-body text-xs text-amber-500 uppercase tracking-wider">or sign in with Google</span>
+                    <div className="flex-1 h-px bg-sandal-200" />
+                </div>
+
+                <GoogleAuthButton onCredential={onGoogleCredential} disabled={loading || googleLoading} />
+
+                {needsPasswordConfirm && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-3">
+                        <p className="font-body text-sm font-semibold text-amber-800 mb-2">
+                            Confirm your password to link this Google account
+                        </p>
+                        <div className="relative">
+                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
+                                <Lock size={18} />
+                            </span>
+                            <input
+                                type={showConfirmPwGoogle ? "text" : "password"}
+                                value={confirmPwGoogle}
+                                onChange={(e) => { setConfirmPwGoogle(e.target.value); setError(""); }}
+                                placeholder="Your existing password"
+                                className="field-input pl-10 pr-10 w-full"
+                                autoComplete="current-password"
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        handlePasswordConfirm(confirmPwGoogle);
+                                    }
+                                }}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPwGoogle((s) => !s)}
+                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
+                            >
+                                {showConfirmPwGoogle ? <Eye size={18} /> : <EyeOff size={18} />}
+                            </button>
+                        </div>
+                        <div className="flex gap-2 mt-3">
+                            <button
+                                type="button"
+                                onClick={() => handlePasswordConfirm(confirmPwGoogle)}
+                                disabled={googleLoading || !confirmPwGoogle.trim()}
+                                className="btn-md btn-primary flex-1"
+                            >
+                                {googleLoading ? <><Loader2 size={16} className="animate-spin" /> Confirming…</> : "Confirm & Sign In"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { clearConfirm(); setConfirmPwGoogle(""); setShowConfirmPwGoogle(false); }}
+                                className="font-body text-xs text-amber-500 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer px-2"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                <p className="font-body text-sm text-center text-amber-700 mt-3">
+                    Don't have an account?{" "}
+                    <Link to="/register" className="font-semibold text-brand-800 underline">
+                        Register
+                    </Link>
+                </p>
                 </>
             )}
 
@@ -650,13 +618,16 @@ export default function Login() {
                         {forgotErrors.phone && (
                             <p className="font-body text-xs text-red-500 mt-1">{forgotErrors.phone}</p>
                         )}
+                        <p className="font-body text-[11px] text-amber-700 mt-1">
+                            We will send a password reset OTP to your WhatsApp.
+                        </p>
                     </div>
 
                     <button type="submit" disabled={loading} className="btn-md btn-primary w-full mt-1">
                         {loading ? (
                             <><Loader2 size={16} className="animate-spin" /> Sending OTP…</>
                         ) : (
-                            <>Send OTP <ArrowRight size={15} /></>
+                            <>Send WhatsApp OTP <ArrowRight size={15} /></>
                         )}
                     </button>
 
@@ -674,7 +645,7 @@ export default function Login() {
             {view === "forgot-otp" && (
                 <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5">
                     <div>
-                        <label className="field-label">Enter OTP</label>
+                        <label className="field-label">Enter 6-digit WhatsApp OTP</label>
                         <OtpBoxes
                             idPrefix="fp-otp"
                             otp={otp}
@@ -696,7 +667,7 @@ export default function Login() {
                             disabled={loading}
                             className="font-body text-xs text-brand-700 font-semibold hover:underline disabled:opacity-50 bg-transparent border-none cursor-pointer"
                         >
-                            Resend OTP
+                            Resend WhatsApp OTP
                         </button>
                     </div>
 

@@ -105,7 +105,10 @@ const NAV_ITEMS = [
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-const TITLE_LOOKUP = NAV_ITEMS;
+const TITLE_LOOKUP = [
+  ...NAV_ITEMS,
+  { to: "/admin/content", label: "Site Content" },
+];
 
 function useIsActive() {
   const { pathname } = useLocation();
