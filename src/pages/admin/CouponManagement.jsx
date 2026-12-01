@@ -178,7 +178,33 @@ export default function CouponManagement() {
     { key: "minOrderValue", label: "Min Order", render: (r) => <span className="font-num text-sm text-gray-600">{r.minOrderValue > 0 ? `₹${r.minOrderValue}` : "None"}</span> },
     { key: "usageCount", label: "Used", render: (r) => <span className="font-num text-sm text-gray-600">{r.usageCount ?? 0}{r.maxUsageCount ? `/${r.maxUsageCount}` : ""}{r.maxUsesPerUser ? ` (Max ${r.maxUsesPerUser}/user)` : ""}</span> },
     { key: "expiresAt", label: "Expires", render: (r) => <span className="font-body text-xs text-gray-400">{fmtDate(r.expiresAt)}</span> },
-    { key: "isActive", label: "Status", render: (r) => <span className={r.isActive ? "badge-green" : "badge-gray"}>{r.isActive ? "Active" : "Inactive"}</span> },
+    {
+      key: "isActive",
+      label: "Status",
+      render: (r) => {
+        const isExpired = r.expiresAt ? new Date(r.expiresAt) < new Date() : false;
+        const isExhausted = r.maxUsageCount && r.usageCount >= r.maxUsageCount;
+        if (isExpired) {
+          return (
+            <span className="font-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-red-50 text-red-600 border-red-200">
+              Expired
+            </span>
+          );
+        }
+        if (isExhausted) {
+          return (
+            <span className="font-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-orange-50 text-orange-600 border-orange-200">
+              Exhausted
+            </span>
+          );
+        }
+        return (
+          <span className={`font-num text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${r.isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-gray-50 text-gray-600 border-gray-200"}`}>
+            {r.isActive ? "Active" : "Inactive"}
+          </span>
+        );
+      }
+    },
     {
       key: "action", label: "", width: "80px", render: (r) => (
         <div className="flex gap-1">

@@ -6,7 +6,7 @@ function buildLabel(offer) {
   const discVal = parseFloat(offer.discountValue || 0);
   const discountText =
     offer.offerType === "percentage" ? `${discVal}% OFF` : `₹${discVal} OFF`;
-
+    
   let scope = "Everything";
   if (offer.appliesTo === "product" && offer.productName) scope = offer.productName;
   else if (offer.appliesTo === "category" && offer.categoryName) scope = offer.categoryName;
@@ -32,9 +32,21 @@ export default function AnnouncementBar({ settings }) {
   const { data: offers = [] } = useActiveOffers();
 
   const labels = useMemo(() => {
-    const live = offers.filter((o) => o.isLive);
-    if (live.length > 0) return live.map(buildLabel);
+    // 1. Live offers with showInAnnouncement enabled
+    const announcementOffers = offers.filter((o) => o.isLive && o.showInAnnouncement);
+    if (announcementOffers.length > 0) return announcementOffers.map(buildLabel);
 
+    // 2. Fallback to any live offers if no specific announcement flag is set but offers exist
+    const anyLive = offers.filter((o) => o.isLive);
+    if (anyLive.length > 0 && !settings?.announcementText) return anyLive.map(buildLabel);
+
+    // 3. If announcement was tied to an offer and that offer is expired/inactive, disable it
+    if (settings?.announcement_offer_owner) {
+      const isOwnerLive = offers.some((o) => String(o.id) === String(settings.announcement_offer_owner) && o.isLive);
+      if (!isOwnerLive) return [];
+    }
+
+    // 4. Manual fallback text if configured
     const fallback = settings?.announcementText?.trim();
     if (fallback) return [fallback];
 

@@ -21,27 +21,9 @@ const isValidEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 // ── per-step heading/subtext, shown above the form on both layouts ────
 const STEP_COPY = {
     1: { title: "Register New Account", subtitle: "" },
-    2: { title: "Verify OTP", subtitle: "Enter the 6-digit code we sent you" },
+    2: { title: "Verify WhatsApp OTP", subtitle: "Enter the 6-digit code we sent you" },
     3: { title: "Set your password", subtitle: "Choose a password to finish creating your account" },
 };
-
-/**
- * ── Mobile-only fluid sizing ──────────────────────────────────────────
- * Tailwind's `w-10`, `text-base`, etc. are static — they only change value
- * AT the md breakpoint (768px), so a 340px phone and a 420px phone render
- * identically below that point. That's why the 6-box OTP row (6 boxes + 5
- * gaps, the widest fixed-content row on the page) could overflow a narrow
- * phone's card even though it fit on a wider one.
- *
- * clamp(min, vw-based-preferred, max) scales continuously with the actual
- * viewport width instead of jumping once, so things keep shrinking all the
- * way down to small phones and never need to overflow.
- *
- * This block is wrapped in `@media (max-width: 767.98px)` — one pixel below
- * Tailwind's `md:` cutoff — so none of it can ever apply at md+ widths.
- * Desktop keeps its exact original fixed Tailwind sizing, untouched.
- */
-
 
 export default function Register() {
     const navigate = useNavigate();
@@ -139,22 +121,15 @@ export default function Register() {
         if (!validateStep1()) return;
         setLoading(true);
         try {
-            console.log("[FE] POST /auth/check-phone", { phone: form.phone });
-            const checkRes = await API.post("/auth/check-phone", { phone: form.phone });
-            console.log("[FE] POST /auth/check-phone →", checkRes.status, checkRes.data?.message);
+            const cleanPhone = form.phone.replace(/\D/g, "");
+            console.log("[FE] POST /auth/check-phone", { phone: cleanPhone });
+            await API.post("/auth/check-phone", { phone: cleanPhone });
 
-            // OTP step bypassed — WhatsApp OTP integration will replace SMS OTP.
-            // To re-enable: remove the next two lines and uncomment the register-otp block below.
-            setView("password");
-            return;
-
-            /* --- restore when WhatsApp OTP is ready ---
-            console.log("[FE] POST /auth/register-otp", { phone: form.phone });
-            const otpRes = await API.post("/auth/register-otp", { phone: form.phone });
-            console.log("[FE] POST /auth/register-otp →", otpRes.status, otpRes.data?.message);
+            console.log("[FE] POST /auth/register-otp", { phone: cleanPhone });
+            await API.post("/auth/register-otp", { phone: cleanPhone });
             setView("otp");
+            setOtp(EMPTY_OTP);
             setOtpExpiryTime(Date.now() + 180 * 1000);
-            --- */
         } catch (err) {
             console.error("[FE] register step-1 →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
             setApiErr(err.response?.data?.message || err.message || "Failed to send OTP. Please try again.");
@@ -163,16 +138,13 @@ export default function Register() {
         }
     };
 
-    // PAUSED — Meta not ready. Unreachable while registration OTP step is
-    // bypassed above. Restore alongside the backend OTP endpoints.
     const handleResend = async () => {
-        /* --- paused: calls /auth/register-otp which is disabled ---
+        const cleanPhone = form.phone.replace(/\D/g, "");
         setOtp(EMPTY_OTP);
         setLoading(true);
         try {
-            console.log("[FE] POST /auth/register-otp (resend)", { phone: form.phone });
-            const res = await API.post("/auth/register-otp", { phone: form.phone });
-            console.log("[FE] POST /auth/register-otp (resend) →", res.status, res.data?.message);
+            console.log("[FE] POST /auth/register-otp (resend)", { phone: cleanPhone });
+            await API.post("/auth/register-otp", { phone: cleanPhone });
             setOtpExpiryTime(Date.now() + 180 * 1000);
         } catch (err) {
             console.error("[FE] POST /auth/register-otp (resend) →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
@@ -180,13 +152,25 @@ export default function Register() {
         } finally {
             setLoading(false);
         }
-        --- */
     };
 
-    const handleVerifyOtp = (e) => {
+    const handleVerifyOtp = async (e) => {
         e.preventDefault();
+        const otpValue = otp.join("");
         if (otp.some((d) => d === "")) { setErrors({ otp: "Enter the 6-digit OTP" }); return; }
-        setView("password");
+
+        const cleanPhone = form.phone.replace(/\D/g, "");
+        setLoading(true);
+        try {
+            console.log("[FE] POST /auth/otp-verify", { phone: cleanPhone });
+            await API.post("/auth/otp-verify", { phone: cleanPhone, otp: otpValue });
+            setView("password");
+        } catch (err) {
+            console.error("[FE] POST /auth/otp-verify →", err.response?.status ?? "network error", err.response?.data?.message ?? err.message);
+            setApiErr(err.response?.data?.message || err.message || "Invalid or expired OTP.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleOtpChange = (index, value) => {
@@ -232,6 +216,7 @@ export default function Register() {
         setErrors({});
         setOtpExpiryTime(0);
     };
+
     const handleSetPassword = async (e) => {
         e.preventDefault();
         if (!validateStep3()) return;

@@ -413,7 +413,7 @@ export default function ProductDetails() {
       </div>
 
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 font-body text-xs text-amber-500 mb-6 flex-wrap">
+      <nav className="hidden md:flex items-center gap-1.5 font-body text-xs text-amber-500 mb-6 flex-wrap">
         <Link to="/" className="hover:text-brand-700 transition-colors">Home</Link>
         <ChevronRight size={12} />
         <Link to="/products" className="hover:text-brand-700 transition-colors">Products</Link>
@@ -431,7 +431,7 @@ export default function ProductDetails() {
 
       {/* ── Main product section ──────────────────────────────────── */}
       {/* extra bottom padding on mobile so content isn't hidden behind the sticky CTA bar */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16 mb-12 pb-20 md:pb-0">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16 mb-4 md:mb-12 pb-20 md:pb-0">
 
         {/* Gallery — sticky on desktop */}
         <div className="max-w-xl w-full mx-auto md:sticky md:top-[104px] self-start">

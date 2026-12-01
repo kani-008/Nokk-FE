@@ -13,6 +13,8 @@ const mapCouponToFrontend = (c) => {
     discountType = "free_shipping";
   }
 
+  const isExpired = c.expiryDate ? new Date(c.expiryDate) < new Date() : false;
+
   return {
     ...c,
     discountType,
@@ -21,7 +23,9 @@ const mapCouponToFrontend = (c) => {
     maxUsageCount: c.maxUses,
     maxUsesPerUser: c.maxUsesPerUser !== null && c.maxUsesPerUser !== undefined ? Number(c.maxUsesPerUser) : null,
     expiresAt: c.expiryDate,
-    showOnHomepage: c.showOnHomepage ?? false
+    showOnHomepage: c.showOnHomepage ?? false,
+    isExpired,
+    isActive: c.isActive && !isExpired
   };
 };
 
