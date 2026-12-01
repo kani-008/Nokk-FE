@@ -10,7 +10,8 @@ const GSI_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 /**
  * ── GoogleAuthButton ───────────────────────────────────────────────
  * Loads Google Identity Services once and renders Google's own branded
- * button via renderButton. Shared by Login.jsx and Register.jsx.
+ * button via renderButton using fluid container width so it adapts
+ * cleanly across mobile, tablet, and desktop viewports.
  *
  * Props:
  *  - onCredential(credential: string)  — called with the ID token
@@ -18,51 +19,77 @@ const GSI_SCRIPT_URL = "https://accounts.google.com/gsi/client";
  */
 export function GoogleAuthButton({ onCredential, disabled = false }) {
     const btnRef = useRef(null);
-    const initialized = useRef(false);
+    const onCredentialRef = useRef(onCredential);
+    const lastWidthRef = useRef(0);
 
     useEffect(() => {
-        const render = () => {
-            if (initialized.current || !btnRef.current) return;
-            initialized.current = true;
+        onCredentialRef.current = onCredential;
+    }, [onCredential]);
+
+    useEffect(() => {
+        const el = btnRef.current;
+        if (!el) return;
+
+        const renderButton = () => {
+            if (!window.google?.accounts?.id || !btnRef.current) return;
+            const measured = Math.round(btnRef.current.clientWidth || 260);
+            const targetWidth = Math.min(Math.max(measured, 200), 320);
+
+            if (lastWidthRef.current && Math.abs(targetWidth - lastWidthRef.current) < 8) {
+                return;
+            }
+            lastWidthRef.current = targetWidth;
 
             window.google.accounts.id.initialize({
                 client_id: GOOGLE_CLIENT_ID,
-                callback: (response) => onCredential(response.credential),
+                callback: (response) => onCredentialRef.current?.(response.credential),
             });
+            btnRef.current.innerHTML = "";
             window.google.accounts.id.renderButton(btnRef.current, {
                 type: "standard",
                 theme: "outline",
                 size: "large",
-                width: btnRef.current.offsetWidth || 320,
+                width: targetWidth,
                 text: "continue_with",
             });
         };
 
-        if (window.google?.accounts?.id) {
-            render();
-            return;
-        }
+        let observer;
+        const startObserving = () => {
+            renderButton();
+            if (typeof ResizeObserver !== "undefined" && !observer && btnRef.current) {
+                observer = new ResizeObserver(() => renderButton());
+                observer.observe(btnRef.current);
+            }
+        };
 
-        if (!document.getElementById("gsi-script")) {
+        if (window.google?.accounts?.id) {
+            startObserving();
+        } else if (!document.getElementById("gsi-script")) {
             const script = document.createElement("script");
             script.id = "gsi-script";
             script.src = GSI_SCRIPT_URL;
             script.async = true;
             script.defer = true;
-            script.onload = render;
+            script.onload = startObserving;
             document.head.appendChild(script);
         } else {
             const existing = document.getElementById("gsi-script");
-            const handleLoad = () => render();
+            const handleLoad = () => startObserving();
             existing.addEventListener("load", handleLoad);
-            return () => existing.removeEventListener("load", handleLoad);
+            return () => {
+                existing.removeEventListener("load", handleLoad);
+                observer?.disconnect();
+            };
         }
-    }, [onCredential]);
+
+        return () => observer?.disconnect();
+    }, []);
 
     return (
         <div
             ref={btnRef}
-            className={`flex justify-center w-full ${disabled ? "opacity-40 pointer-events-none" : ""}`}
+            className={`google-btn-fluid mx-auto flex justify-center overflow-hidden ${disabled ? "opacity-40 pointer-events-none" : ""}`}
         />
     );
 }
@@ -158,6 +185,7 @@ export default function AuthLayout({
     brandContent,
     bottomLink,
     toast,
+    centerHeader = false,
     cardClassName = "",
     formPanelClassName = "",
     pageClassName = "min-h-[calc(100dvh-3.5rem)] sm:min-h-[calc(100dvh-4rem)] lg:min-h-screen px-3 py-2 sm:px-4 sm:py-6 md:py-10",
@@ -253,10 +281,10 @@ export default function AuthLayout({
                     </div>
 
                     {/* Heading and subtext */}
-                    <div className="flex flex-col items-center lg:items-start text-center lg:text-left mb-2.5 sm:mb-4 lg:mb-6 w-full">
+                    <div className={`flex flex-col items-center text-center ${centerHeader ? "" : "lg:items-start lg:text-left"} mb-2.5 sm:mb-4 lg:mb-6 w-full`}>
                         {title}
                         {subtitle && (
-                            <p className="font-body text-xs sm:text-sm text-amber-600 mt-0.5 text-center lg:text-left">
+                            <p className={`font-body text-xs sm:text-sm text-amber-600 mt-0.5 text-center ${centerHeader ? "" : "lg:text-left"}`}>
                                 {subtitle}
                             </p>
                         )}

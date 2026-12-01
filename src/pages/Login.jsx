@@ -1,20 +1,28 @@
 import { useState, useEffect, useCallback } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
-    Eye, EyeOff, Phone, Mail, Lock, ArrowRight, Loader2, KeyRound, ShieldCheck,
+    Eye, EyeOff, Lock, Loader2,
+    // PAUSED: Meta WhatsApp OTP & password login icons
+    // Phone, Mail, ArrowRight, KeyRound, ShieldCheck,
 } from "lucide-react";
 import API from "../ApiCall/Api";
 import SEO from "../components/seo/SEO.jsx";
 import { useAuthStore } from "../components/store/AuthStore";
 import { useToast } from "../components/useToast";
-import AuthLayout, { StepDots, OtpBoxes, fieldClass, GoogleAuthButton } from "../components/layout/AuthLayout";
+import AuthLayout, {
+    GoogleAuthButton,
+    // PAUSED: Meta WhatsApp OTP & password login UI helpers
+    // StepDots, OtpBoxes, fieldClass,
+} from "../components/layout/AuthLayout";
 import { useGoogleAuth } from "../hookqueries/useGoogleAuth";
 
+/* --- PAUSED: Meta WhatsApp OTP & password login constants ---
 const OTP_LENGTH = 6;
 const EMPTY_OTP = Array(OTP_LENGTH).fill("");
 
 const isPhoneLike = (value) => /^\d{10}$/.test(value.replace(/\s+/g, ""));
 const isValidPhone = (v) => /^[6-9]\d{9}$/.test(v.trim());
+-------------------------------------------------------------- */
 
 export default function Login() {
     const navigate = useNavigate();
@@ -29,14 +37,11 @@ export default function Login() {
     }, [isAuthenticated, navigate, redirectTo]);
 
     // ── Custom Toast Hook (supports error & success) ──
-    const { setError, setSuccess, displayedError, displayedType, toastVisible } = useToast();
+    const { setError, displayedError, displayedType, toastVisible } = useToast();
 
-    // ── Login Form State (Password Mode) ──
-    const [form, setForm] = useState({ identifier: "", password: "" });
-    const [showPw, setShowPw] = useState(false);
     const [loading, setLoading] = useState(false);
 
-    // ── View States: "login" | "deactivated" | "forgot-phone" | "forgot-otp" | "forgot-reset" ──
+    // ── View States: "login" | "deactivated" (forgot-* paused with WhatsApp OTP) ──
     const [view, setView] = useState("login");
 
     // ── Reactivation credentials (saved from login attempt) ──
@@ -46,7 +51,6 @@ export default function Login() {
     const {
         handleGoogleCredential,
         needsPasswordConfirm,
-        pendingCredential,
         handlePasswordConfirm,
         clearConfirm,
         googleLoading,
@@ -76,7 +80,9 @@ export default function Login() {
         }
     }, [handleGoogleCredential]);
 
-    // ── Forgot Password Form State ──
+    /* --- PAUSED: Password Login & WhatsApp OTP Forgot-Password state/handlers ---
+    const [form, setForm] = useState({ identifier: "", password: "" });
+    const [showPw, setShowPw] = useState(false);
     const [phone, setPhone] = useState("");
     const [otp, setOtp] = useState(EMPTY_OTP);
     const [newPw, setNewPw] = useState("");
@@ -97,7 +103,6 @@ export default function Login() {
         clearForgotErrors();
     }, [clearForgotErrors]);
 
-    // ── OTP Expiration for Forgot Password ──
     useEffect(() => {
         if (view !== "forgot-otp" || otpExpiryTime === 0) return;
 
@@ -117,7 +122,6 @@ export default function Login() {
         setError("");
     };
 
-    // ── Password Login Handler ──
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.identifier.trim()) { setError("Please enter your phone number or email"); return; }
@@ -150,6 +154,7 @@ export default function Login() {
     const handleLoginKeyDown = (e) => {
         if (e.key === "Enter" && !loading) handleSubmit(e);
     };
+    --------------------------------------------------------------------------- */
 
     // ── Reactivation Handler ──
     const handleReactivate = async () => {
@@ -181,7 +186,7 @@ export default function Login() {
         }
     };
 
-    // ── Forgot Password Handlers ──
+    /* --- PAUSED: Forgot Password via WhatsApp OTP Handlers ---
     const handleSendOtp = async (e) => {
         e.preventDefault();
         const cleanPhone = phone.replace(/\D/g, "");
@@ -321,69 +326,28 @@ export default function Login() {
             setError("");
         }
     };
+    --------------------------------------------------------- */
 
-    const step = view === "forgot-otp" ? 2 : view === "forgot-reset" ? 3 : 1;
+    const step = 1;
 
-    const brandContent = view.startsWith("forgot-") ? (
-        <>
-            <div className="relative z-10 w-14 h-14 rounded-full bg-brand-700/60 flex items-center justify-center mt-2">
-                <KeyRound size={24} className="text-amber-300" />
-            </div>
-            <p className="relative z-10 font-body text-amber-300 text-sm text-center leading-relaxed max-w-[220px]">
-                We'll verify it's really you, then let you set a brand-new password in just a few steps.
-            </p>
-            <StepDots step={step} />
-        </>
-    ) : (
+    const brandContent = (
         <p className="relative z-10 font-body text-amber-300 text-sm text-center leading-relaxed max-w-[200px]">
             Authentic dry fish & coastal pickles — straight from coastal fishermen.
         </p>
     );
 
-    const bottomLink = view.startsWith("forgot-") ? (
-        <p className="relative z-10 font-body text-amber-500 text-xs text-center mt-auto">
-            Remembered your password?{" "}
-            <button
-                type="button"
-                onClick={() => resetForgotFlow(false)}
-                className="text-amber-300 font-semibold hover:underline bg-transparent border-none cursor-pointer"
-            >
-                Sign In
-            </button>
-        </p>
-    ) : null;
+    const bottomLink = null;
 
-    const titleNode = view === "forgot-otp" ? (
-        <div className="flex items-center justify-center md:justify-start gap-3 mb-1 w-full">
-            <div className="w-10 h-10 rounded-full bg-brand-50 flex items-center justify-center shrink-0">
-                <ShieldCheck size={20} className="text-brand-700" />
-            </div>
-            <h2 className="font-display text-2xl font-bold text-brand-900">Verify WhatsApp OTP</h2>
-        </div>
-    ) : (
+    const titleNode = (
         <h2 className="font-display text-2xl md:text-3xl font-extrabold text-brand-900 mb-1">
             {view === "login" && "Welcome back"}
             {view === "deactivated" && "Account Inactive"}
-            {view === "forgot-phone" && "Forgot password?"}
-            {view === "forgot-reset" && "Set new password"}
         </h2>
     );
 
     const subtitleNode =
         view === "deactivated" ? "We found your account" :
-        view === "login" ? "Sign in to continue shopping" :
-        view === "forgot-otp" ? (
-            <>Enter the 6-digit code sent to{" "}
-                <button
-                    type="button"
-                    onClick={goToOtpStep}
-                    className="font-semibold text-brand-800 underline cursor-pointer hover:text-brand-900 bg-transparent border-none p-0 inline-block font-sans"
-                >
-                    +91 {phone}
-                </button>
-            </>
-        ) :
-        view === "forgot-reset" ? "Choose a new password for your account" : null;
+        view === "login" ? "Sign in with Google to continue shopping" : null;
 
     return (
         <>
@@ -398,6 +362,7 @@ export default function Login() {
             step={step}
             title={titleNode}
             subtitle={subtitleNode}
+            centerHeader
             brandContent={brandContent}
             bottomLink={bottomLink}
             toast={{ message: displayedError, type: displayedType, visible: toastVisible }}
@@ -405,80 +370,12 @@ export default function Login() {
             cardClassName="login-card-fluid max-h-[96%] lg:max-h-none"
             formPanelClassName="login-form-fluid flex-1 min-h-0 overflow-y-auto lg:overflow-visible"
         >
-            {/* ── View: Standard Password Login (with Google button below) ── */}
+            {/* ── View: Google Sign-In Only (Password & WhatsApp OTP paused) ── */}
             {view === "login" && (
                 <>
+                {/* --- PAUSED: Password Login Form ---
                 <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 sm:gap-4">
-                    <div>
-                        <label className="field-label">Phone Number or Email</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                {isPhoneLike(form.identifier) ? <Phone size={18} /> : <Mail size={18} />}
-                            </span>
-                            <input
-                                type="text"
-                                value={form.identifier}
-                                onChange={(e) => {
-                                    let val = e.target.value;
-                                    const isNumeric = /^[0-9+\s-]*$/.test(val);
-                                    if (isNumeric) {
-                                        const digits = val.replace(/\D/g, "");
-                                        if (digits.length > 10) {
-                                            val = digits.slice(0, 10);
-                                        }
-                                    }
-                                    set("identifier", val);
-                                }}
-                                onKeyDown={handleLoginKeyDown}
-                                placeholder="10-digit mobile number or you@example.com"
-                                className="field-input pl-10"
-                                autoComplete="username"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="field-label mb-1">Password</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Lock size={18} />
-                            </span>
-                            <input
-                                type={showPw ? "text" : "password"}
-                                value={form.password}
-                                onChange={(e) => set("password", e.target.value)}
-                                onKeyDown={handleLoginKeyDown}
-                                placeholder="Your password"
-                                className="field-input pl-10 pr-10"
-                                autoComplete="current-password"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPw((s) => !s)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                                aria-label="Toggle password visibility"
-                            >
-                                {showPw ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        <div className="flex justify-end mt-1.5">
-                            <button
-                                type="button"
-                                onClick={() => { setForgotErrors({}); setView("forgot-phone"); }}
-                                className="font-body text-xs text-brand-700 underline bg-transparent border-none cursor-pointer"
-                            >
-                                Forgot password?
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="submit" disabled={loading} className="btn-md btn-primary w-full mt-1">
-                        {loading ? (
-                            <><Loader2 size={16} className="animate-spin" /> Signing in…</>
-                        ) : (
-                            <>Sign In <ArrowRight size={15} /></>
-                        )}
-                    </button>
+                    ...
                 </form>
 
                 <div className="flex items-center gap-3 my-2">
@@ -486,8 +383,11 @@ export default function Login() {
                     <span className="font-body text-xs text-amber-500 uppercase tracking-wider">or sign in with Google</span>
                     <div className="flex-1 h-px bg-sandal-200" />
                 </div>
+                ------------------------------------ */}
 
-                <GoogleAuthButton onCredential={onGoogleCredential} disabled={loading || googleLoading} />
+                <div className="my-2">
+                    <GoogleAuthButton onCredential={onGoogleCredential} disabled={loading || googleLoading} />
+                </div>
 
                 {needsPasswordConfirm && (
                     <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-3">
@@ -540,12 +440,14 @@ export default function Login() {
                     </div>
                 )}
 
-                <p className="font-body text-sm text-center text-amber-700 mt-3">
+                {/* --- PAUSED: Register link removed while Google-only Sign-In handles login & signup ---
+                <p className="font-body text-sm text-center text-amber-700 mt-4">
                     Don't have an account?{" "}
                     <Link to="/register" className="font-semibold text-brand-800 underline">
                         Register
                     </Link>
                 </p>
+                --------------------------------------------------------------------------------------- */}
                 </>
             )}
 
@@ -594,169 +496,7 @@ export default function Login() {
                 </div>
             )}
 
-            {/* ── View: Forgot Phone ── */}
-            {view === "forgot-phone" && (
-                <form onSubmit={handleSendOtp} className="flex flex-col gap-4">
-                    <div>
-                        <label className="field-label">Phone Number</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Phone size={18} />
-                            </span>
-                            <input
-                                type="tel"
-                                value={phone}
-                                onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "")); clearForgotErrors(); }}
-                                onKeyDown={handlePhoneKeyDown}
-                                placeholder="10-digit mobile number"
-                                inputMode="numeric"
-                                maxLength={10}
-                                autoComplete="tel"
-                                className={fieldClass(!!forgotErrors.phone, "pl-10")}
-                            />
-                        </div>
-                        {forgotErrors.phone && (
-                            <p className="font-body text-xs text-red-500 mt-1">{forgotErrors.phone}</p>
-                        )}
-                        <p className="font-body text-[11px] text-amber-700 mt-1">
-                            We will send a password reset OTP to your WhatsApp.
-                        </p>
-                    </div>
-
-                    <button type="submit" disabled={loading} className="btn-md btn-primary w-full mt-1">
-                        {loading ? (
-                            <><Loader2 size={16} className="animate-spin" /> Sending OTP…</>
-                        ) : (
-                            <>Send WhatsApp OTP <ArrowRight size={15} /></>
-                        )}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => resetForgotFlow(false)}
-                        className="font-body text-xs text-amber-500 hover:text-brand-700 text-center transition-colors bg-transparent border-none cursor-pointer mt-2"
-                    >
-                        ← Back to Login
-                    </button>
-                </form>
-            )}
-
-            {/* ── View: Forgot OTP ── */}
-            {view === "forgot-otp" && (
-                <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5">
-                    <div>
-                        <label className="field-label">Enter 6-digit WhatsApp OTP</label>
-                        <OtpBoxes
-                            idPrefix="fp-otp"
-                            otp={otp}
-                            hasError={!!forgotErrors.otp}
-                            onChange={handleOtpChange}
-                            onKeyDown={handleOtpKeyDown}
-                            onPaste={handleOtpPaste}
-                            fluid
-                        />
-                        {forgotErrors.otp && (
-                            <p className="font-body text-xs text-red-500 mt-2 text-center">{forgotErrors.otp}</p>
-                        )}
-                    </div>
-
-                    <div className="text-center">
-                        <button
-                            type="button"
-                            onClick={handleResend}
-                            disabled={loading}
-                            className="font-body text-xs text-brand-700 font-semibold hover:underline disabled:opacity-50 bg-transparent border-none cursor-pointer"
-                        >
-                            Resend WhatsApp OTP
-                        </button>
-                    </div>
-
-                    <button type="submit" disabled={loading} className="btn-md btn-primary w-full">
-                        {loading ? (
-                            <><Loader2 size={16} className="animate-spin" /> Verifying…</>
-                        ) : (
-                            <>Verify OTP <ArrowRight size={15} /></>
-                        )}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={goToOtpStep}
-                        className="font-body text-xs text-amber-500 hover:text-brand-700 text-center transition-colors bg-transparent border-none cursor-pointer"
-                    >
-                        ← Change phone number
-                    </button>
-                </form>
-            )}
-
-            {/* ── View: Forgot Reset ── */}
-            {view === "forgot-reset" && (
-                <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
-                    <div>
-                        <label className="field-label">New Password</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Lock size={18} />
-                            </span>
-                            <input
-                                type={showFpPw ? "text" : "password"}
-                                value={newPw}
-                                onChange={(e) => { setNewPw(e.target.value); setForgotErrors((er) => ({ ...er, newPw: "" })); setError(""); }}
-                                onKeyDown={handleResetKeyDown}
-                                placeholder="Minimum 6 characters"
-                                autoComplete="new-password"
-                                className={fieldClass(!!forgotErrors.newPw, "pl-10 pr-10")}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowFpPw((s) => !s)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                            >
-                                {showFpPw ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        {forgotErrors.newPw && (
-                            <p className="font-body text-xs text-red-500 mt-1">{forgotErrors.newPw}</p>
-                        )}
-                    </div>
-
-                    <div>
-                        <label className="field-label">Confirm New Password</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Lock size={18} />
-                            </span>
-                            <input
-                                type={showFpCf ? "text" : "password"}
-                                value={confirmPw}
-                                onChange={(e) => { setConfirmPw(e.target.value); setForgotErrors((er) => ({ ...er, confirmPw: "" })); setError(""); }}
-                                onKeyDown={handleResetKeyDown}
-                                placeholder="Re-enter new password"
-                                autoComplete="new-password"
-                                className={fieldClass(!!forgotErrors.confirmPw, "pl-10 pr-10")}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowFpCf((s) => !s)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                            >
-                                {showFpCf ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        {forgotErrors.confirmPw && (
-                            <p className="font-body text-xs text-red-500 mt-1">{forgotErrors.confirmPw}</p>
-                        )}
-                    </div>
-
-                    <button type="submit" disabled={loading} className="btn-md btn-primary w-full mt-1">
-                        {loading ? (
-                            <><Loader2 size={16} className="animate-spin" /> Updating password…</>
-                        ) : (
-                            <>Reset Password</>
-                        )}
-                    </button>
-                </form>
-            )}
+            {/* --- PAUSED: Forgot Password via WhatsApp OTP views (forgot-phone, forgot-otp, forgot-reset) --- */}
         </AuthLayout>
         </>
     );

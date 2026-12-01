@@ -54,32 +54,18 @@ export default function HeroBanner({ banners }) {
   const trackRef = useRef(null);
   const videoRef = useRef(null);
 
-  // true once the video element emits a real `playing` event
-  const [videoReady, setVideoReady] = useState(false);
-
   useEffect(() => {
-    if (!banners || banners.length === 0) return;
-
-    // Load from localStorage immediately for fast rendering
-    try {
-      const cached = localStorage.getItem("nokk_all_banner_slides");
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          console.log("[HeroBanner] Loaded cached banner slides:", parsed);
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setSlides(parsed);
-          setDomIdx(parsed.length > 1 ? 1 : 0);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to load cached banner texts:", err);
-    }
+    if (!banners) return;
 
     const fetchBtexts = async () => {
       try {
         const activeBanners = banners.filter((b) => b.isActive);
-        if (activeBanners.length === 0) return;
+        if (activeBanners.length === 0) {
+          setSlides([]);
+          setDomIdx(0);
+          localStorage.removeItem("nokk_all_banner_slides");
+          return;
+        }
 
         const promises = activeBanners.map((b) =>
           API.get(`/btext/get-by-banner?bannerId=${b.id}`).catch(() => ({
@@ -100,33 +86,30 @@ export default function HeroBanner({ banners }) {
               bannerId: banner.id,
               heading: "",
               subtext: "",
-              imageUrl: banner.imageUrl,
-              videoUrl: banner.videoUrl,
+              imageUrl: banner.imageUrl || null,
+              videoUrl: banner.videoUrl || null,
               isActive: true,
             });
           } else {
             activeBtexts.forEach((bt) => {
               allSlides.push({
                 ...bt,
-                imageUrl: banner.imageUrl,
-                videoUrl: banner.videoUrl,
+                imageUrl: banner.imageUrl || null,
+                videoUrl: banner.videoUrl || null,
               });
             });
           }
         });
 
-        console.log(
-          "[HeroBanner] Fetched active banner slides/offer content:",
-          allSlides,
-        );
-
+        setSlides(allSlides);
+        setDomIdx(allSlides.length > 1 ? 1 : 0);
         if (allSlides.length > 0) {
-          setSlides(allSlides);
-          setDomIdx(allSlides.length > 1 ? 1 : 0);
           localStorage.setItem(
             "nokk_all_banner_slides",
             JSON.stringify(allSlides),
           );
+        } else {
+          localStorage.removeItem("nokk_all_banner_slides");
         }
       } catch (err) {
         console.error("Failed to load banner texts:", err);
@@ -139,23 +122,24 @@ export default function HeroBanner({ banners }) {
 
   const logicalIdx = count > 1 ? (domIdx - 1 + count) % count : 0;
 
-  // ── derive the background video + poster ──
+  // ── derive the background media: video takes priority; image shows only when no video is uploaded ──
   const currentSlide = slides[logicalIdx];
   const videoUrl = currentSlide?.videoUrl || null;
-  const posterUrl =
-    currentSlide?.imageUrl ||
-    banners?.find((b) => b.imageUrl)?.imageUrl ||
-    null;
+  const imageUrl = !videoUrl ? (currentSlide?.imageUrl || null) : null;
 
   useEffect(() => {
-    setVideoReady(false);
-  }, [videoUrl, currentSlide]);
-
-  // ── DIAGNOSTIC LOGS ──
-  console.log("[HeroBanner] banners prop:", banners);
-  console.log("[HeroBanner] slides state:", slides);
-  console.log("[HeroBanner] currentSlide:", currentSlide);
-  console.log("[HeroBanner] videoUrl:", videoUrl, "| posterUrl:", posterUrl);
+    if (!currentSlide) {
+      console.log("[HeroBanner] Not displaying banner media (no active slide)");
+      return;
+    }
+    if (videoUrl) {
+      console.log("[HeroBanner] Displaying the video (image hidden):", videoUrl);
+    } else if (imageUrl) {
+      console.log("[HeroBanner] Displaying the image (no video):", imageUrl);
+    } else {
+      console.log("[HeroBanner] Not displaying image or video (no media URL on slide)");
+    }
+  }, [currentSlide, videoUrl, imageUrl]);
 
   // ── advance forward by exactly one slide ──
   const stepForward = useCallback(() => {
@@ -220,49 +204,20 @@ export default function HeroBanner({ banners }) {
   // on several signals because a single attempt is unreliable on mobile.
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
-
-    setVideoReady(false); // new source → wait for it to actually play
+    if (!v || !videoUrl) return;
 
     v.muted = true;
     v.defaultMuted = true;
     v.setAttribute("muted", "");
 
-    console.log(
-      "[HeroBanner] Video src:",
-      v.src,
-      "| muted:",
-      v.muted,
-      "| readyState:",
-      v.readyState,
-    );
-
     const tryPlay = () => {
-      console.log(
-        "[HeroBanner] tryPlay() called — readyState:",
-        v.readyState,
-        "| paused:",
-        v.paused,
-      );
       const p = v.play();
       if (p && typeof p.catch === "function") {
-        p.then(() =>
-          console.log("[HeroBanner] play() resolved — video is playing"),
-        ).catch((err) =>
+        p.catch((err) =>
           console.warn("[HeroBanner] play() blocked:", err.message),
         );
       }
     };
-
-    v.addEventListener("playing", () =>
-      console.log("[HeroBanner] VIDEO EVENT: playing"),
-    );
-    v.addEventListener("stalled", () =>
-      console.warn("[HeroBanner] VIDEO EVENT: stalled"),
-    );
-    v.addEventListener("error", (e) =>
-      console.error("[HeroBanner] VIDEO EVENT: error", v.error?.message, e),
-    );
 
     tryPlay();
     v.addEventListener("loadeddata", tryPlay);
@@ -347,23 +302,8 @@ export default function HeroBanner({ banners }) {
       className="relative h-[480px] overflow-hidden group select-none flex items-center justify-center bg-gradient-to-b from-gray-900 to-gray-950"
       style={{ touchAction: "pan-y" }}
     >
-      {/* poster / fallback image — always visible, fades out once video plays.
-          This eliminates the black-screen gap: the image appears instantly on
-          page load, and the video cross-fades over it once buffered. */}
-      {posterUrl && (
-        <img
-          src={posterUrl}
-          alt="Namma Oor Karuvattu Kadai — Premium Sun-Dried Fish & Pickles Banner"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-            videoReady ? "opacity-0" : "opacity-100"
-          }`}
-        />
-      )}
-
-      {/* loop video background — starts at opacity-0; fades in when `onPlaying`
-          fires. Native `poster` attribute gives the browser an image to paint
-          while the first video frame is still buffering (no black flash). */}
-      {videoUrl && (
+      {/* Show video alone when a video is uploaded; otherwise show image alone */}
+      {videoUrl ? (
         <video
           ref={videoRef}
           key={videoUrl}
@@ -372,15 +312,21 @@ export default function HeroBanner({ banners }) {
           muted
           playsInline
           webkit-playsinline="true"
-          preload="metadata"
+          preload="auto"
           src={videoUrl}
-          poster={posterUrl || undefined}
-          onPlaying={() => setVideoReady(true)}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-            videoReady ? "opacity-100" : "opacity-0"
-          }`}
+          onPlaying={() => console.log("[HeroBanner] Video loaded and playing:", videoUrl)}
+          onError={() => console.error("[HeroBanner] Video failed to display:", videoUrl)}
+          className="absolute inset-0 w-full h-full object-cover"
         />
-      )}
+      ) : imageUrl ? (
+        <img
+          src={imageUrl}
+          alt="Namma Oor Karuvattu Kadai — Premium Sun-Dried Fish & Pickles Banner"
+          onLoad={() => console.log("[HeroBanner] Image loaded and displaying:", imageUrl)}
+          onError={() => console.error("[HeroBanner] Image failed to display:", imageUrl)}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+      ) : null}
 
       {/* dark vignette overlay — sits above the video, below the text */}
       <div className="absolute inset-0 z-[5] bg-black/45" />
