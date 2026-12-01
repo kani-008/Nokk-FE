@@ -1,28 +1,36 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-    User, Phone, Mail, Lock, Eye, EyeOff,
-    ArrowRight, Loader2, CheckCircle2, Pencil, CheckCircle,
+    Lock, Eye, EyeOff, ArrowRight, Loader2, CheckCircle2,
+    // PAUSED: Meta WhatsApp OTP & manual registration icons
+    // User, Phone, Mail, Pencil, CheckCircle,
 } from "lucide-react";
-import API from "../ApiCall/Api.jsx";
+// import API from "../ApiCall/Api.jsx"; // PAUSED: Meta WhatsApp OTP registration
 import SEO from "../components/seo/SEO.jsx";
 import { useToast } from "../components/useToast";
 import { useAuthStore } from "../components/store/AuthStore";
-import AuthLayout, { StepDots, OtpBoxes, fieldClass, GoogleAuthButton } from "../components/layout/AuthLayout";
+import AuthLayout, {
+    StepDots,
+    GoogleAuthButton,
+    // PAUSED: Meta WhatsApp OTP registration UI helpers
+    // OtpBoxes, fieldClass,
+} from "../components/layout/AuthLayout";
 import { usePublicSettings } from "../hookqueries/useSettings";
 import { useGoogleAuth } from "../hookqueries/useGoogleAuth";
 
+/* --- PAUSED: Meta WhatsApp OTP & manual registration constants ---
 const OTP_LENGTH = 6;
 const EMPTY_OTP = Array(OTP_LENGTH).fill("");
 
 const isValidPhone = (v) => /^[6-9]\d{9}$/.test(v.trim());
 const isValidEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+------------------------------------------------------------------ */
 
 // ── per-step heading/subtext, shown above the form on both layouts ────
 const STEP_COPY = {
-    1: { title: "Register New Account", subtitle: "" },
-    2: { title: "Verify WhatsApp OTP", subtitle: "Enter the 6-digit code we sent you" },
-    3: { title: "Set your password", subtitle: "Choose a password to finish creating your account" },
+    1: { title: "Register New Account", subtitle: "Sign up with your Google account" },
+    // 2: { title: "Verify WhatsApp OTP", subtitle: "Enter the 6-digit code we sent you" },
+    // 3: { title: "Set your password", subtitle: "Choose a password to finish creating your account" },
 };
 
 export default function Register() {
@@ -36,24 +44,8 @@ export default function Register() {
         }
     }, [isAuthenticated, navigate]);
 
-    // view state drives the step: "register" | "otp" | "password"
-    const [view, setView] = useState("register");
-    const step = view === "otp" ? 2 : view === "password" ? 3 : 1;
-
-    const [form, setForm] = useState({
-        fullName: "",
-        phone: "",
-        email: "",
-        password: "",
-        confirm: "",
-    });
-
-    const [otp, setOtp] = useState(EMPTY_OTP);
-    const [showPw, setShowPw] = useState(false);
-    const [showCf, setShowCf] = useState(false);
-    const [errors, setErrors] = useState({});
+    const step = 1;
     const [loading, setLoading] = useState(false);
-    const [otpExpiryTime, setOtpExpiryTime] = useState(0);
 
     const {
         setError: setApiErr,
@@ -72,7 +64,24 @@ export default function Register() {
     const [confirmPwGoogle, setConfirmPwGoogle] = useState("");
     const [showConfirmPwGoogle, setShowConfirmPwGoogle] = useState(false);
 
-    // ── OTP Expiration background check (3 minutes) ──
+    /* --- PAUSED: 3-step Phone + WhatsApp OTP + Password Registration state/handlers ---
+    const [view, setView] = useState("register");
+    const step = view === "otp" ? 2 : view === "password" ? 3 : 1;
+
+    const [form, setForm] = useState({
+        fullName: "",
+        phone: "",
+        email: "",
+        password: "",
+        confirm: "",
+    });
+
+    const [otp, setOtp] = useState(EMPTY_OTP);
+    const [showPw, setShowPw] = useState(false);
+    const [showCf, setShowCf] = useState(false);
+    const [errors, setErrors] = useState({});
+    const [otpExpiryTime, setOtpExpiryTime] = useState(0);
+
     useEffect(() => {
         if (view !== "otp" || otpExpiryTime === 0) return;
 
@@ -244,27 +253,25 @@ export default function Register() {
             setLoading(false);
         }
     };
+    ----------------------------------------------------------------------------------- */
 
     const copy = STEP_COPY[step];
 
-    // ── Brand panel content — perks list (step 1+) is static across all steps ──
+    // ── Brand panel content — perks list ──
     const brandContent = (
-        <>
-            <ul className="relative z-10 space-y-2.5 mt-2">
-                {[
-                    "Direct from coastal fishermen",
-                    "100% natural, no preservatives",
-                    "Hygienic airtight packaging",
-                    "Free shipping on orders ₹499+",
-                ].map((perk) => (
-                    <li key={perk} className="flex items-start gap-2">
-                        <CheckCircle2 size={14} className="text-amber-400 mt-0.5 shrink-0" />
-                        <span className="font-body text-amber-300 text-xs leading-snug">{perk}</span>
-                    </li>
-                ))}
-            </ul>
-            <StepDots step={step} />
-        </>
+        <ul className="relative z-10 space-y-2.5 mt-2">
+            {[
+                "Direct from coastal fishermen",
+                "100% natural, no preservatives",
+                "Hygienic airtight packaging",
+                "Free shipping on orders ₹499+",
+            ].map((perk) => (
+                <li key={perk} className="flex items-start gap-2">
+                    <CheckCircle2 size={14} className="text-amber-400 mt-0.5 shrink-0" />
+                    <span className="font-body text-amber-300 text-xs leading-snug">{perk}</span>
+                </li>
+            ))}
+        </ul>
     );
 
     const bottomLink = (
@@ -276,28 +283,16 @@ export default function Register() {
         </p>
     );
 
-    // ── Heading block — per-step copy, with mobile-only fluid classes ──
+    // ── Heading block ──
     const titleNode = (
         <h2 className="reg-title-fluid font-display md:text-2xl font-bold text-brand-900 mb-1 whitespace-nowrap">
             {copy.title}
         </h2>
     );
 
-    const subtitleNode = (step === 2 || copy.subtitle) ? (
+    const subtitleNode = copy.subtitle ? (
         <span className="reg-subtitle-fluid font-body md:text-sm">
-            {step === 2 ? (
-                <>Enter the 6-digit code sent to{" "}
-                    <span className="font-semibold text-brand-800">+91 {form.phone}</span>
-                    <button
-                        type="button"
-                        onClick={handleChangePhone}
-                        aria-label="Edit phone number"
-                        className="inline-flex items-center justify-center ml-1.5 text-amber-500 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer align-middle p-0.5"
-                    >
-                        <Pencil size={13} />
-                    </button>
-                </>
-            ) : copy.subtitle}
+            {copy.subtitle}
         </span>
     ) : null;
 
@@ -343,6 +338,7 @@ export default function Register() {
             step={step}
             title={titleNode}
             subtitle={subtitleNode}
+            centerHeader
             brandContent={brandContent}
             bottomLink={bottomLink}
             toast={{ message: displayedApiErr, type: "error", visible: toastVisible }}
@@ -350,292 +346,75 @@ export default function Register() {
             cardClassName="reg-card-fluid max-h-[96%] lg:max-h-none"
             formPanelClassName="reg-form-fluid flex-1 min-h-0 overflow-y-auto lg:overflow-visible"
         >
-            {/* ── STEP 1 — Name + Phone + Email only ────────────────── */}
-            {view === "register" && (
-                <>
-                    <GoogleAuthButton onCredential={handleGoogleCredential} disabled={loading || googleLoading} />
+            {/* ── Google Sign-In Only (Phone + WhatsApp OTP + Password steps paused) ── */}
+            <div className="my-2">
+                <GoogleAuthButton onCredential={handleGoogleCredential} disabled={loading || googleLoading} />
+            </div>
 
-                    {needsPasswordConfirm && (
-                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-3">
-                            <p className="font-body text-sm font-semibold text-amber-800 mb-2">
-                                Confirm your password to link this Google account
-                            </p>
-                            <div className="relative">
-                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                    <Lock size={18} />
-                                </span>
-                                <input
-                                    type={showConfirmPwGoogle ? "text" : "password"}
-                                    value={confirmPwGoogle}
-                                    onChange={(e) => { setConfirmPwGoogle(e.target.value); setApiErr(""); }}
-                                    placeholder="Your existing password"
-                                    className="field-input pl-10 pr-10 w-full"
-                                    autoComplete="current-password"
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                            e.preventDefault();
-                                            handlePasswordConfirm(confirmPwGoogle);
-                                        }
-                                    }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowConfirmPwGoogle((s) => !s)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                                >
-                                    {showConfirmPwGoogle ? <Eye size={18} /> : <EyeOff size={18} />}
-                                </button>
-                            </div>
-                            <div className="flex gap-2 mt-3">
-                                <button
-                                    type="button"
-                                    onClick={() => handlePasswordConfirm(confirmPwGoogle)}
-                                    disabled={googleLoading || !confirmPwGoogle.trim()}
-                                    className="btn-md btn-primary flex-1"
-                                >
-                                    {googleLoading ? <><Loader2 size={16} className="animate-spin" /> Confirming…</> : "Confirm & Sign In"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { clearConfirm(); setConfirmPwGoogle(""); setShowConfirmPwGoogle(false); }}
-                                    className="font-body text-xs text-amber-500 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer px-2"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="flex items-center gap-3 my-1">
-                        <div className="flex-1 h-px bg-sandal-200" />
-                        <span className="font-body text-xs text-amber-500 uppercase tracking-wider">or</span>
-                        <div className="flex-1 h-px bg-sandal-200" />
-                    </div>
-
-                    <form onSubmit={handleSendOtp} className="reg-step1-gap-fluid flex flex-col md:gap-4">
-                        <div>
-                            <label className="field-label">Full Name</label>
-                            <div className="relative">
-                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                    <User size={18} />
-                                </span>
-                                <input
-                                    type="text"
-                                    value={form.fullName}
-                                    onChange={(e) => set("fullName", e.target.value)}
-                                    placeholder="Your full name"
-                                    autoComplete="name"
-                                    className={fieldClass(!!errors.fullName, "pl-10 w-full")}
-                                />
-                            </div>
-                            {errors.fullName && (
-                                <p className="font-body text-xs text-red-500 mt-1">{errors.fullName}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="field-label">Phone Number</label>
-                            <div className="relative">
-                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                    <Phone size={18} />
-                                </span>
-                                <input
-                                    type="tel"
-                                    value={form.phone}
-                                    onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))}
-                                    placeholder="10-digit mobile number"
-                                    autoComplete="tel"
-                                    inputMode="numeric"
-                                    maxLength={10}
-                                    className={fieldClass(!!errors.phone, "pl-10 w-full")}
-                                />
-                            </div>
-                            {errors.phone && (
-                                <p className="font-body text-xs text-red-500 mt-1">{errors.phone}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="field-label">Email Address (optional)</label>
-                            <div className="relative">
-                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                    <Mail size={18} />
-                                </span>
-                                <input
-                                    type="email"
-                                    value={form.email}
-                                    onChange={(e) => set("email", e.target.value)}
-                                    placeholder="you@example.com"
-                                    autoComplete="email"
-                                    className={fieldClass(!!errors.email, "pl-10 w-full")}
-                                />
-                            </div>
-                            {errors.email && (
-                                <p className="font-body text-xs text-red-500 mt-1">{errors.email}</p>
-                            )}
-                        </div>
-
-                        <button type="submit" disabled={loading} className="btn-md btn-primary w-full mt-1">
-                            {loading ? (
-                                <><Loader2 size={16} className="animate-spin" /> Sending OTP…</>
-                            ) : (
-                                <>Continue <ArrowRight size={15} /></>
-                            )}
-                        </button>
-                    </form>
-
-                    <p className="lg:hidden font-body text-xs text-center text-amber-700 mt-3">
-                        Already have an account?{" "}
-                        <Link to="/login" className="font-semibold text-brand-800 underline">
-                            Sign In
-                        </Link>
+            {needsPasswordConfirm && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-3">
+                    <p className="font-body text-sm font-semibold text-amber-800 mb-2">
+                        Confirm your password to link this Google account
                     </p>
-                </>
-            )}
-
-            {/* ── STEP 2 — OTP only ─────────────────────────────────── */}
-            {view === "otp" && (
-                <form onSubmit={handleVerifyOtp} className="flex flex-col gap-3.5 md:gap-5">
-                    <div>
-                        <label className="field-label">Enter OTP</label>
-                        <OtpBoxes
-                            idPrefix="reg-otp"
-                            otp={otp}
-                            hasError={!!errors.otp}
-                            onChange={handleOtpChange}
-                            onKeyDown={handleOtpKeyDown}
-                            onPaste={handleOtpPaste}
-                            fluid
+                    <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
+                            <Lock size={18} />
+                        </span>
+                        <input
+                            type={showConfirmPwGoogle ? "text" : "password"}
+                            value={confirmPwGoogle}
+                            onChange={(e) => { setConfirmPwGoogle(e.target.value); setApiErr(""); }}
+                            placeholder="Your existing password"
+                            className="field-input pl-10 pr-10 w-full"
+                            autoComplete="current-password"
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    handlePasswordConfirm(confirmPwGoogle);
+                                }
+                            }}
                         />
-                        {errors.otp && (
-                            <p className="font-body text-xs text-red-500 mt-2 text-center">{errors.otp}</p>
-                        )}
-                    </div>
-
-                    <div className="text-center">
                         <button
                             type="button"
-                            onClick={handleResend}
-                            disabled={loading}
-                            className="font-body text-xs text-brand-700 font-semibold hover:underline disabled:opacity-50 bg-transparent border-none cursor-pointer"
+                            onClick={() => setShowConfirmPwGoogle((s) => !s)}
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
                         >
-                            Resend OTP
+                            {showConfirmPwGoogle ? <Eye size={18} /> : <EyeOff size={18} />}
                         </button>
                     </div>
-
-                    <button type="submit" disabled={loading} className="btn-md btn-primary w-full">
-                        {loading ? (
-                            <><Loader2 size={16} className="animate-spin" /> Verifying…</>
-                        ) : (
-                            <>Verify OTP <ArrowRight size={15} /></>
-                        )}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={handleChangePhone}
-                        className="font-body text-xs text-amber-500 hover:text-brand-700 text-center transition-colors bg-transparent border-none cursor-pointer"
-                    >
-                        ← Change phone number
-                    </button>
-                </form>
+                    <div className="flex gap-2 mt-3">
+                        <button
+                            type="button"
+                            onClick={() => handlePasswordConfirm(confirmPwGoogle)}
+                            disabled={googleLoading || !confirmPwGoogle.trim()}
+                            className="btn-md btn-primary flex-1"
+                        >
+                            {googleLoading ? <><Loader2 size={16} className="animate-spin" /> Confirming…</> : "Confirm & Sign In"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { clearConfirm(); setConfirmPwGoogle(""); setShowConfirmPwGoogle(false); }}
+                            className="font-body text-xs text-amber-500 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer px-2"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
             )}
 
-            {/* ── STEP 3 — Password + Confirm ───────────────────────── */}
-            {view === "password" && (
-                <form onSubmit={handleSetPassword} className="flex flex-col gap-3 md:gap-4">
-                    <div>
-                        <label className="field-label">Password</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Lock size={18} />
-                            </span>
-                            <input
-                                type={showPw ? "text" : "password"}
-                                value={form.password}
-                                onChange={(e) => set("password", e.target.value)}
-                                placeholder="Minimum 6 characters"
-                                autoComplete="new-password"
-                                className={fieldClass(
-                                    !!errors.password,
-                                    `pl-10 pr-10 w-full ${passwordsMatch && !errors.password
-                                        ? "!border-green-400 focus:!border-green-500 !bg-green-50/40"
-                                        : ""
-                                    }`
-                                )}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPw((s) => !s)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                            >
-                                {showPw ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        {errors.password && (
-                            <p className="font-body text-xs text-red-500 mt-1">{errors.password}</p>
-                        )}
-                    </div>
+            {/* --- PAUSED: 3-step Phone + WhatsApp OTP + Password Registration JSX ---
+            <div className="flex items-center gap-3 my-1"> ... </div>
+            <form onSubmit={handleSendOtp} ...> ... </form>
+            {view === "otp" && ( <form onSubmit={handleVerifyOtp} ...> ... </form> )}
+            {view === "password" && ( <form onSubmit={handleSetPassword} ...> ... </form> )}
+            ----------------------------------------------------------------------- */}
 
-                    <div>
-                        <label className="field-label">Confirm Password</label>
-                        <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400">
-                                <Lock size={18} />
-                            </span>
-                            <input
-                                type={showCf ? "text" : "password"}
-                                value={form.confirm}
-                                onChange={(e) => set("confirm", e.target.value)}
-                                placeholder="Re-enter password"
-                                autoComplete="new-password"
-                                className={fieldClass(
-                                    !!errors.confirm,
-                                    `pl-10 pr-10 w-full ${passwordsMatch && !errors.confirm
-                                        ? "!border-green-400 focus:!border-green-500 !bg-green-50/40"
-                                        : ""
-                                    }`
-                                )}
-                            />
-                            {passwordsMatch && !errors.confirm ? (
-                                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-green-500 flex items-center justify-center p-0.5">
-                                    <CheckCircle size={18} />
-                                </span>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCf((s) => !s)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-brand-700 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center p-0.5"
-                                >
-                                    {showCf ? <Eye size={18} /> : <EyeOff size={18} />}
-                                </button>
-                            )}
-                        </div>
-                        {errors.confirm && (
-                            <p className="font-body text-xs text-red-500 mt-1">{errors.confirm}</p>
-                        )}
-                        {passwordsMatch && !errors.confirm && (
-                            <p className="font-body text-xs text-green-600 mt-1">Passwords match</p>
-                        )}
-                    </div>
-
-                    <button type="submit" disabled={loading} className="btn-md btn-primary w-full mt-1">
-                        {loading ? (
-                            <><Loader2 size={16} className="animate-spin" /> Creating account…</>
-                        ) : (
-                            <>Create Account <ArrowRight size={15} /></>
-                        )}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => { setView("register"); setApiErr(""); setErrors({}); }}
-                        className="font-body text-xs text-amber-500 hover:text-brand-700 text-center transition-colors bg-transparent border-none cursor-pointer"
-                    >
-                        ← Back
-                    </button>
-                </form>
-            )}
+            <p className="lg:hidden font-body text-xs text-center text-amber-700 mt-3">
+                Already have an account?{" "}
+                <Link to="/login" className="font-semibold text-brand-800 underline">
+                    Sign In
+                </Link>
+            </p>
         </AuthLayout>
         </>
     );

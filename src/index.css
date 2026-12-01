@@ -410,28 +410,32 @@ body {
   }
 
   /* ── Login and Register fluid sizing ── */
+  .google-btn-fluid {
+    width: clamp(260px, 20vw, 310px);
+    max-width: 100%;
+  }
   @media (max-width: 767.98px) {
     .login-card-fluid {
-      max-width: min(94vw, 26rem);
-      padding-left: clamp(0.6rem, 3vw, 1rem);
-      padding-right: clamp(0.6rem, 3vw, 1rem);
+      max-width: min(94vw, 26rem) !important;
     }
     .login-form-fluid {
-      padding-left: clamp(0.6rem, 3.2vw, 1rem);
-      padding-right: clamp(0.6rem, 3.2vw, 1rem);
-      padding-top: clamp(1rem, 4vw, 1.5rem);
-      padding-bottom: clamp(1rem, 4vw, 1.5rem);
+      padding-left: clamp(0.85rem, 4vw, 1.35rem) !important;
+      padding-right: clamp(0.85rem, 4vw, 1.35rem) !important;
+      padding-top: clamp(2.5rem, 10vw, 3.5rem) !important;
+      padding-bottom: clamp(2.5rem, 10vw, 3.5rem) !important;
     }
     .reg-card-fluid {
-      max-width: min(94vw, 26rem);
-      padding-left: clamp(0.6rem, 3vw, 1rem);
-      padding-right: clamp(0.6rem, 3vw, 1rem);
+      max-width: min(94vw, 26rem) !important;
     }
     .reg-form-fluid {
-      padding-left: clamp(0.6rem, 3.2vw, 1rem);
-      padding-right: clamp(0.6rem, 3.2vw, 1rem);
-      padding-top: clamp(1rem, 4vw, 1.5rem);
-      padding-bottom: clamp(1rem, 4vw, 1.5rem);
+      padding-left: clamp(0.85rem, 4vw, 1.35rem) !important;
+      padding-right: clamp(0.85rem, 4vw, 1.35rem) !important;
+      padding-top: clamp(2.5rem, 10vw, 3.5rem) !important;
+      padding-bottom: clamp(2.5rem, 10vw, 3.5rem) !important;
+    }
+    .google-btn-fluid {
+      width: clamp(190px, 60vw, 260px);
+      max-width: 100%;
     }
     .reg-otp-row-fluid {
       gap: clamp(0.25rem, 1.8vw, 0.625rem);
@@ -455,25 +459,25 @@ body {
   @media (min-width: 768px) and (max-width: 1023.98px) {
     .login-card-fluid {
       max-width: min(90vw, 28rem) !important;
-      padding-left: clamp(1rem, 2.5vw, 1.5rem) !important;
-      padding-right: clamp(1rem, 2.5vw, 1.5rem) !important;
     }
     .login-form-fluid {
       padding-left: clamp(1rem, 2.5vw, 1.5rem) !important;
       padding-right: clamp(1rem, 2.5vw, 1.5rem) !important;
-      padding-top: clamp(1.5rem, 3vw, 2rem) !important;
-      padding-bottom: clamp(1.5rem, 3vw, 2rem) !important;
+      padding-top: clamp(2.25rem, 5vw, 3.25rem) !important;
+      padding-bottom: clamp(2.25rem, 5vw, 3.25rem) !important;
     }
     .reg-card-fluid {
       max-width: min(90vw, 28rem) !important;
-      padding-left: clamp(1rem, 2.5vw, 1.5rem) !important;
-      padding-right: clamp(1rem, 2.5vw, 1.5rem) !important;
     }
     .reg-form-fluid {
       padding-left: clamp(1rem, 2.5vw, 1.5rem) !important;
       padding-right: clamp(1rem, 2.5vw, 1.5rem) !important;
-      padding-top: clamp(1.5rem, 3vw, 2rem) !important;
-      padding-bottom: clamp(1.5rem, 3vw, 2rem) !important;
+      padding-top: clamp(2.25rem, 5vw, 3.25rem) !important;
+      padding-bottom: clamp(2.25rem, 5vw, 3.25rem) !important;
+    }
+    .google-btn-fluid {
+      width: clamp(230px, 38vw, 290px);
+      max-width: 100%;
     }
     .reg-otp-row-fluid {
       gap: clamp(0.5rem, 1.5vw, 0.75rem) !important;
@@ -495,26 +499,26 @@ body {
   }
   @media (min-width: 1024px) and (max-width: 1439.98px) {
     .login-card-fluid {
-      max-width: min(85vw, 30rem) !important;
-      padding-left: clamp(1.5rem, 2vw, 2rem) !important;
-      padding-right: clamp(1.5rem, 2vw, 2rem) !important;
+      max-width: min(90vw, 52rem) !important;
     }
     .login-form-fluid {
-      padding-left: clamp(1.5rem, 2vw, 2rem) !important;
-      padding-right: clamp(1.5rem, 2vw, 2rem) !important;
-      padding-top: clamp(2rem, 2.5vw, 2.5rem) !important;
-      padding-bottom: clamp(2rem, 2.5vw, 2.5rem) !important;
+      padding-left: clamp(1.5rem, 2.5vw, 2.5rem) !important;
+      padding-right: clamp(1.5rem, 2.5vw, 2.5rem) !important;
+      padding-top: clamp(2.75rem, 4vw, 3.75rem) !important;
+      padding-bottom: clamp(2.75rem, 4vw, 3.75rem) !important;
     }
     .reg-card-fluid {
-      max-width: min(85vw, 30rem) !important;
-      padding-left: clamp(1.5rem, 2vw, 2rem) !important;
-      padding-right: clamp(1.5rem, 2vw, 2rem) !important;
+      max-width: min(90vw, 52rem) !important;
     }
     .reg-form-fluid {
-      padding-left: clamp(1.5rem, 2vw, 2rem) !important;
-      padding-right: clamp(1.5rem, 2vw, 2rem) !important;
-      padding-top: clamp(2rem, 2.5vw, 2.5rem) !important;
-      padding-bottom: clamp(2rem, 2.5vw, 2.5rem) !important;
+      padding-left: clamp(1.5rem, 2.5vw, 2.5rem) !important;
+      padding-right: clamp(1.5rem, 2.5vw, 2.5rem) !important;
+      padding-top: clamp(2.75rem, 4vw, 3.75rem) !important;
+      padding-bottom: clamp(2.75rem, 4vw, 3.75rem) !important;
+    }
+    .google-btn-fluid {
+      width: clamp(240px, 24vw, 300px);
+      max-width: 100%;
     }
     .reg-otp-row-fluid {
       gap: clamp(0.75rem, 1vw, 1rem) !important;
@@ -532,6 +536,13 @@ body {
     }
     .reg-step1-gap-fluid {
       gap: clamp(1.75rem, 2vw, 2.25rem) !important;
+    }
+  }
+  @media (min-width: 1440px) {
+    .login-form-fluid,
+    .reg-form-fluid {
+      padding-top: 3.75rem !important;
+      padding-bottom: 3.75rem !important;
     }
   }
 
@@ -1367,4 +1378,4 @@ body {
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* Chrome/Safari/Newer Edge */
-}
+}

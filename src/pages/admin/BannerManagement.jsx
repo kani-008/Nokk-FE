@@ -7,7 +7,6 @@ import {
   X,
   Eye,
   EyeOff,
-  Video,
   Image as ImageIcon,
   Loader2,
   Link as LinkIcon,
@@ -213,8 +212,8 @@ function BannerModal({ banner, onClose, onSaved }) {
       setError("Title is required");
       return;
     }
-    if (!form.imageUrl) {
-      setError("Poster image is required — upload a file or paste a URL");
+    if (!form.imageUrl.trim() && !form.videoUrl.trim()) {
+      setError("Please upload an image or video (or paste a URL)");
       return;
     }
     setError("");
@@ -252,7 +251,7 @@ function BannerModal({ banner, onClose, onSaved }) {
         </div>
 
         <div className="overflow-y-auto flex-1 p-6">
-          {/* live preview */}
+          {/* live preview: video plays alone if uploaded; otherwise image shows alone */}
           <div className="w-full h-36 rounded-2xl overflow-hidden bg-gray-100 mb-5 border border-gray-200">
             {form.videoUrl ? (
               <video
@@ -262,7 +261,6 @@ function BannerModal({ banner, onClose, onSaved }) {
                 autoPlay
                 loop
                 playsInline
-                poster={form.imageUrl || undefined}
               />
             ) : form.imageUrl ? (
               <img
@@ -317,7 +315,7 @@ function BannerModal({ banner, onClose, onSaved }) {
                 <>
                   Video{" "}
                   <span className="text-gray-400 font-normal text-xs">
-                    (mp4 / webm — background loop)
+                    (optional — mp4 / webm; if uploaded, plays instead of image)
                   </span>
                 </>
               }
@@ -340,9 +338,9 @@ function BannerModal({ banner, onClose, onSaved }) {
               kind="image"
               label={
                 <>
-                  Poster Image *{" "}
+                  Banner Image{" "}
                   <span className="text-gray-400 font-normal text-xs">
-                    (shown instantly while video loads)
+                    (shown when no video is uploaded)
                   </span>
                 </>
               }
@@ -445,7 +443,6 @@ function BannerCard({ banner, onEdit, onDelete, onToggle }) {
         {banner.videoUrl ? (
           <video
             src={banner.videoUrl}
-            poster={banner.imageUrl || undefined}
             className="w-full h-full object-cover"
             muted
             autoPlay
@@ -463,7 +460,7 @@ function BannerCard({ banner, onEdit, onDelete, onToggle }) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Video size={32} className="text-gray-300" />
+            <ImageIcon size={32} className="text-gray-300" />
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
@@ -914,7 +911,7 @@ export default function BannerManagement() {
         {/* Tabs */}
         <TabToggle
           tabs={[
-            { key: "videos", label: "Background Video" },
+            { key: "videos", label: "Banners" },
             { key: "overlays", label: "Slide Text Overlay" },
             { key: "announcement", label: "Announcement" },
           ]}
@@ -930,7 +927,7 @@ export default function BannerManagement() {
               onClick={() => setModal("new")}
               className="bm-btn-fluid w-full sm:w-auto"
             >
-              <Plus size={14} /> Add Video
+              <Plus size={14} /> Add Banner
             </AdminButton>
           </div>
         ) : activeTab === "overlays" ? (
@@ -972,7 +969,7 @@ export default function BannerManagement() {
                 {banners.length}
               </p>
               <p className="font-body text-xs text-gray-500 mt-1">
-                Total Videos
+                Total Banners
               </p>
             </AdminCard>
             <AdminCard className="text-center py-4">

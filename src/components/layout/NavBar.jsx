@@ -288,7 +288,7 @@ export default function NavBar() {
               
               {/* Left: Logo */}
               <div className="shrink-0 flex items-center">
-                <Logo showText={true} inverse={true} imgClassName="h-32" />
+                <Logo showText={true} inverse={true} imgClassName="h-32 mt-3" />
               </div>
 
               {/* Center: Search Bar */}
